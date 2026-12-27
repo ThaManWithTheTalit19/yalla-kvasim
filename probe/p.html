@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset=utf-8><title>probe</title><pre id=o>running</pre><script>
+const o=document.getElementById('o'),T=(p,ms=9000)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),ms))]);
+const icy=async(url,hdr)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),9000);try{const r=await fetch(url,{signal:a.signal,headers:hdr?{'Icy-MetaData':'1'}:{},cache:'no-store'});const ct=r.headers.get('content-type')||'';const rd=r.body.getReader(),d=new TextDecoder('latin1');let s='',n=0;while(n<160000){const{done,value}=await rd.read();if(done)break;n+=value.length;s+=d.decode(value,{stream:true});const m=s.match(/StreamTitle='(.*?)';/);if(m){a.abort();return 'TITLE '+m[1]}if(/^#EXTM3U/.test(s)&&n<20000&&done)break;}a.abort();return 'no-title '+r.status+' '+ct+' '+n+(/^#EXTM3U/.test(s)?' '+s.slice(0,200):'')}catch(e){return 'ERR '+e.message}finally{clearTimeout(t)}};
+const txt=async(url)=>{try{const r=await T(fetch(url,{cache:'no-store'}));return r.status+' '+(await r.text()).replace(/\s+/g,' ').slice(0,330)}catch(e){return 'ERR '+e.message}};
+const lines=[];const out=(...a)=>{lines.push(a.join(' | '));o.textContent=lines.join('\n')};
+async function one([id,name,url]){const U=new URL(url),r=[];
+ if(/^ih\d+/.test(id))r.push('IH '+await txt(`https://us.api.iheart.com/api/v3/live-meta/stream/${id.slice(2)}/currentTrackMeta?defaultMetadata=true`));
+ if(/streamtheworld/.test(url)){const m=U.pathname.split('/').pop().replace(/\.\w+$/,'');r.push('TR '+await txt(`https://np.tritondigital.com/public/nowplaying?mountName=${m}&numberToFetch=1&eventType=track`))}
+ if(/live365/.test(url))r.push('L365 '+await txt(`https://api.live365.com/station/${U.pathname.slice(1)}`));
+ if(!/ihrhls|streamtheworld/.test(url)){r.push('ICY1 '+await icy(url,1));if(!/TITLE/.test(r.join()))r.push('ICY0 '+await icy(url,0).then(x=>x.slice(0,160)));if(!/TITLE/.test(r.join()))r.push('STAT '+(await txt(U.origin+'/status-json.xsl')).slice(0,200))}
+ out(U.hostname,name,...r)}
+(async()=>{const mode=location.hash.slice(1);let L;if(!mode)L=await(await fetch('s.json')).json();else{const j=await(await fetch(`https://de1.api.radio-browser.info/json/stations/${mode.length==2?'bycountrycodeexact/'+mode:'search?countrycode=US&state='+mode.replace('_','%20')}${mode.length==2?'?':'&'}hidebroken=true&order=clickcount&reverse=true&limit=60`)).json();L=j.filter(x=>x.url_resolved.startsWith('https')).slice(0,40).map(x=>['rb',x.name.slice(0,30),x.url_resolved])}
+ const q=[...L];await Promise.all(Array.from({length:8},async()=>{while(q.length)await one(q.shift())}));document.title='done '+lines.length;o.textContent='DONE\n'+lines.sort().join('\n')})();
+</script>
