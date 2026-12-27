@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>יאללה כבשים!</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="יאללה כבשים">
+<meta name="claude:search" content="A Hebrew arcade climbing game in the style of Icy Tower. A mustached dancer in a white thobe fires a festive blank musket at the floor to leap from sheep to sheep, up from a village wedding to the clouds and space. Plays full screen on phones with invisible touch controls and on computers with arrow keys and space, limited double shots, eight worlds, flying chickens, missions, unlockable characters, and funny spoken lines in Arabic and accented English.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Secular+One&display=swap">
+<style>
+:root{color-scheme:light;--blue:#0b56b8;--deep:#083a80;--gold:#e9bd4f;--red:#c8202f;--cream:#fff6e3;--ink:#2a1a14}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--deep);color:var(--ink);font:17px/1.4 "Secular One","Arial Hebrew",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#stage{position:relative;height:100vh;height:100dvh;width:100%;display:flex;flex-direction:column;overflow:hidden}
+#view{position:relative;flex:1;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="stage">
+<style>
+#hud{position:absolute;inset:0 0 auto;padding:8px 10px;display:flex;align-items:stretch;gap:8px;pointer-events:none;color:#fff}
+#hud .pl{background:#083a80ee;border:2px solid var(--gold);border-radius:14px;padding:5px 10px;display:flex;align-items:center;gap:7px}
+#hud b{display:block;font-size:34px;line-height:1;font-weight:400}
+#hud .s{white-space:nowrap;font-size:15px;line-height:1.25}
+#hud .sp{flex:1}
+.ic{pointer-events:auto;width:46px;height:46px;border-radius:14px;background:var(--cream);color:var(--red);box-shadow:0 4px 0 #0005;display:grid;place-items:center;padding:0}
+.ic svg{width:24px;height:24px}
+#tip{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:max-content;max-width:88%;background:var(--cream);border-radius:16px;padding:9px 16px;font-size:18px;text-align:center;box-shadow:0 4px 0 #0004;pointer-events:none}
+#am{display:flex;gap:5px;direction:ltr}#am i{width:11px;height:26px;border-radius:6px 6px 2px 2px;border:2px solid #7f9fd0}#am i.full{background:linear-gradient(#ffb52e 40%,var(--red) 40%);border-color:#fff}#am i.inf{background:#ffe14d;border-color:#fff}
+</style>
+<div id="view">
+  <canvas id="cv" aria-label="משחק הכבשים"></canvas>
+  <div id="hud" hidden>
+    <div class="pl"><b id="fl">0</b><span class="s">קומה</span></div>
+    <div class="pl s"><div><span id="sc">0</span> נק׳<br>שיא: <span id="bs">0</span></div></div>
+    <div class="pl" id="am" role="img" aria-label="יריות כפולות שנשארו"><i></i><i></i><i></i></div>
+    <div class="sp"></div>
+    <button class="ic" id="fs" aria-label="מסך מלא" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button class="ic" id="pause" aria-label="השהיה"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+  </div>
+  <div id="tip" hidden></div>
+</div>
+
+<style>
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;z-index:5}
+.ov.dim{background:#1a0d2699;justify-content:center;padding:18px}
+.card{background:var(--cream);padding:20px 20px 24px;display:grid;gap:11px;border-top:6px solid var(--gold);outline:9px solid var(--blue)}
+.dim .card{border:5px solid var(--gold);border-radius:22px;outline-width:7px}
+h1{position:absolute;top:2.5%;inset-inline:0;margin:0;text-align:center;font-weight:400;font-size:clamp(44px,15vmin,66px);line-height:1;color:#fff;text-shadow:0 4px 0 var(--red),0 8px 0 #0004}
+h2{margin:0;font-weight:400;font-size:36px;line-height:1.05;text-align:center}
+.how b{display:block;font-weight:400;font-size:17px;color:var(--red)}
+.kb{display:flex;justify-content:center;gap:7px;margin-bottom:6px;flex-direction:row-reverse}kbd{font:inherit;font-size:20px;width:46px;height:40px;display:grid;place-items:center;background:#fff;border:2px solid var(--ink);border-bottom-width:5px;border-radius:9px}
+#skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#skins button{background:#ecdcb9;border:3px solid #0000;border-radius:14px;padding:2px;font-size:13px;line-height:1.15;min-height:84px}#skins button[aria-pressed=true]{border-color:var(--blue);background:#cfe2fb}#skins canvas{position:static;width:auto;height:58px;margin:auto;touch-action:auto}
+.mis{background:#d8f3e4;border-radius:12px;padding:8px 12px;margin:0;text-align:center;font-size:15px}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:center;font-size:15px;line-height:1.25}
+.how svg{display:block;height:46px;margin:0 auto 5px}
+.go{background:var(--red);color:#fff;font-size:25px;min-height:62px;border-radius:18px;box-shadow:0 6px 0 #7d0f1a;padding:8px 14px}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #7d0f1a}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:46px;border-radius:14px;background:#ecdcb9;padding:4px 8px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.big{text-align:center;font-size:76px;line-height:.9;color:var(--red)}
+.big small{display:block;font-size:17px;color:var(--ink);line-height:1.4}
+.row{display:flex;justify-content:space-around;text-align:center;font-size:15px}.row span{display:block;font-size:25px}
+.fine{font-size:13px;text-align:center;opacity:.75;margin:0;line-height:1.35}
+@media(min-width:620px){#menu{padding-bottom:22px}.card{width:460px;margin-inline:auto}#menu .card{border:5px solid var(--gold);border-radius:22px;outline-width:7px}#hud{padding:14px 18px}}
+@media(max-height:620px){.card{gap:10px;padding:14px 16px 16px}.how svg{height:34px}#skins canvas{height:44px}#skins button{min-height:66px}}
+</style>
+<section class="ov" id="menu">
+  <h1>יאללה כבשים!</h1>
+  <div class="card">
+    <div class="how" id="how">
+      <div><svg viewBox="0 0 100 46"><path d="M24 11L6 23l18 12zM76 11l18 12-18 12z" fill="#0b56b8"/><rect x="38" y="4" width="24" height="42" rx="12" fill="#d9a071" stroke="#38241c" stroke-width="2.5"/><rect x="43" y="8" width="14" height="13" rx="6" fill="#ffe3cc"/></svg><b>אגודל שמאל</b> מחליקים ורצים</div>
+      <div><svg viewBox="0 0 100 46"><path d="M50 0l5 9 10-4-4 10 10 4-42 0 10-4-4-10 10 4z" fill="#ffb52e"/><rect x="38" y="12" width="24" height="36" rx="12" fill="#d9a071" stroke="#38241c" stroke-width="2.5"/><rect x="43" y="16" width="14" height="13" rx="6" fill="#ffe3cc"/></svg><b>אגודל ימין</b> מקישים, יורים וקופצים</div>
+    </div>
+    <div class="how" id="howk" hidden>
+      <div><span class="kb"><kbd>←</kbd><kbd>→</kbd></span><b>חצים</b> רצים לצדדים</div>
+      <div><span class="kb"><kbd style="width:130px">רווח</kbd></span><b>רווח</b> יורים וקופצים</div>
+    </div>
+    <p class="fine" style="font-size:14px">לחיצה שנייה באוויר יורה שוב. יש 3 כאלה, ואוספים עוד בדרך.</p>
+    <div id="skins"></div>
+    <div class="seg" id="mode"><button data-m="0" aria-pressed="true">רגוע, עם תה</button><button data-m="1" aria-pressed="false">מהר, החתונה מתחילה</button></div>
+    <p class="mis"></p>
+    <button class="go" id="start">יאללה, מתחילים</button>
+  </div>
+</section>
+<section class="ov dim" id="pz" hidden><div class="card">
+  <h2>הפסקת קפה</h2>
+  <div class="seg"><button id="tm" aria-pressed="true">מוזיקה</button><button id="ts" aria-pressed="true">קולות וצלילים</button></div>
+  <p class="mis"></p>
+  <button class="go" id="resume">ממשיכים</button>
+  <div class="seg" style="grid-template-columns:1fr"><button id="quit">לתפריט הראשי</button></div>
+  <p class="fine">קולות הכבשים: reinsamba ו־LolitaPerdurabo, מ־Freesound ‏(CC BY), נחתכו ועובדו. הדיבור בערבית הופק בקול ממוחשב.</p>
+</div></section>
+<section class="ov dim" id="over" hidden><div class="card">
+  <h2 id="ot">נפלת, חביבי</h2>
+  <div class="big"><span id="of">0</span><small>קומות של כבשים</small></div>
+  <div class="row"><div><span id="os">0</span>נקודות</div><div><span id="oc">0</span>קומבו הכי טוב</div><div><span id="ob">0</span>שיא קומות</div></div>
+  <p style="margin:0;text-align:center" id="oq"></p>
+  <p class="mis"></p>
+  <button class="go" id="again">עוד סיבוב</button>
+  <div class="seg" style="grid-template-columns:1fr"><button id="home">לתפריט הראשי</button></div>
+</div></section>
+</main>
+<script src="audio.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
